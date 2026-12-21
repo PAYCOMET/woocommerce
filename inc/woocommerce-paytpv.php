@@ -2449,9 +2449,15 @@ class woocommerce_paytpv extends WC_Payment_Gateway
 					$notifyDirectPayment
 				);
 
+				if (!$executeRefundReponse || !isset($executeRefundReponse->errorCode)) {
+					$order->add_order_note('Refund pending reconciliation. PAYCOMET response was not confirmed.');
+
+					return false;
+				}
+
 				$result["DS_RESPONSE"] = (($executeRefundReponse->errorCode ?? 1) > 0) ? 0 : 1;
 				$result["DS_ERROR_ID"] = $executeRefundReponse->errorCode ?? 1;
-				if ($executeRefundReponse && $executeRefundReponse->errorCode == 0) {
+				if ($executeRefundReponse->errorCode == 0) {
 					$result['DS_MERCHANT_AUTHCODE'] = $executeRefundReponse->authCode;
 					$order->add_order_note(sprintf(__('Refunded %s - Refund ID: %s', 'woocommerce'), $amount, $result['DS_MERCHANT_AUTHCODE']));
 					return true;

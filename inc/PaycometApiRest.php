@@ -381,8 +381,19 @@ class PaycometApiRest
 
         $response = curl_exec($curl);
 
+        if ($response === false || curl_errno($curl)) {
+            curl_close($curl);
+
+            return null;
+        }
+
         curl_close($curl);
 
-        return json_decode($response);
+        $decoded = json_decode($response);
+        if (!is_object($decoded)) {
+            return null;
+        }
+
+        return $decoded;
     }
 }
