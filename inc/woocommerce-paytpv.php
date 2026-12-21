@@ -1411,10 +1411,9 @@ class woocommerce_paytpv extends WC_Payment_Gateway
 						WHERE post_type = 'shop_order'
 						AND post_author = %d
 						AND post_status IN ('{$post_status}')
-						AND post_date > '" . $date_now . "' -interval %d %d",
+						AND post_date > '" . $date_now . "' -interval %d " . $intervalType,
 				$id_customer,
-				$interval,
-				$intervalType
+				$interval
 			)
 		);
 

@@ -12,7 +12,8 @@ jQuery(function ($) {
                 'paytpv_agree': paytpv_agree,
                 'tpvLstr': 'savecard',
                 'Order': $("#order_id").val(),
-                'ajax': true
+                'ajax': true,
+                'nonce': typeof paytpvVars !== "undefined" ? paytpvVars.nonce_paytpv : "",
             },
             dataType: "json"
         })
