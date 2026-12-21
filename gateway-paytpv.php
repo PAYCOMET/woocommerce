@@ -6,9 +6,9 @@
  * Description: The PAYCOMET payment gateway for WooCommerce
  * Author: PAYCOMET
  * Author URI: https://www.paycomet.com
- * Version: 5.49
- * Tested up to: 7.0
- * WC tested up to: 11.3.1
+ * Version: 5.50
+ * Tested up to: 7.2
+ * WC tested up to: 11.4.1
  * Text Domain: wc_paytpv
  * Domain Path: /languages
  */
@@ -17,7 +17,7 @@ if (! defined('ABSPATH')) {
 	exit;
 }
 
-define('PAYTPV_VERSION', '5.49');
+define('PAYTPV_VERSION', '5.50');
 
 define('PAYTPV_PLUGIN_URL', plugin_dir_url(__FILE__));
 define('PAYTPV_PLUGIN_DIR', plugin_dir_path(__FILE__));

@@ -923,9 +923,20 @@ class woocommerce_paytpv extends WC_Payment_Gateway
 
 						if (str_contains($_REQUEST["Order"], '_tokenization')) {
 
-							$id_card = array_shift(explode("_", $_REQUEST["Order"]));
-							$old_saved_card = PayTPV::oldSavedCard($id_card);
-							$user_id = $old_saved_card["id_customer"];
+							$nonce = substr((string) $_REQUEST['Order'], 0, -strlen('_tokenization'));
+							$pending = PayTPV::getTokenizationNonce($nonce);
+							if (!is_array($pending)) {
+								print "PAYCOMET WC KO";
+								exit;
+							}
+
+							$user_id = $pending['user_id'];
+							$id_card = $pending['card_id'];
+							if (!PayTPV::oldSavedCard($id_card, $user_id)) {
+								print "PAYCOMET WC KO";
+								exit;
+							}
+							delete_transient('paycomet_' . $nonce);
 
 							// Remove old User Card
 							$result = Paytpv::removeCardTokenization($id_card, $user_id);
@@ -991,19 +1002,31 @@ class woocommerce_paytpv extends WC_Payment_Gateway
 						// Notificacion para tokenizacion
 						if (str_contains($_REQUEST["Order"], '_tokenization')) {
 
-							$id_card = array_shift(explode("_", $_REQUEST["Order"]));
+							$nonce = substr((string) $_REQUEST['Order'], 0, -strlen('_tokenization'));
+							$pending = PayTPV::getTokenizationNonce($nonce);
+							if (!is_array($pending)) {
+								print "PAYCOMET WC KO";
+								exit;
+							}
+
+							$user_id = $pending['user_id'];
+							$id_card = $pending['card_id'];
 							$ip = $this->getIp();
 
-							// Old card data
-							$old_saved_card = PayTPV::oldSavedCard($id_card);
-							$user_id = $old_saved_card["id_customer"];
-							$old_id_user = $old_saved_card["paytpv_iduser"];
-
-							// Update the parent order token
 							if (!isset($_REQUEST['IdUser']) || !ctype_digit((string) $_REQUEST['IdUser'])) {
 								print "PAYCOMET WC KO";
 								exit;
 							}
+
+							// Old card data
+							$old_saved_card = PayTPV::oldSavedCard($id_card, $user_id);
+							if (!$old_saved_card) {
+								print "PAYCOMET WC KO";
+								exit;
+							}
+							delete_transient('paycomet_' . $nonce);
+							$old_id_user = $old_saved_card["paytpv_iduser"];
+
 							$subscriptions_with_old_card = PayTPV::subscriptionsWithCard($old_id_user);
 							foreach ($subscriptions_with_old_card as $order) {
 								$result = Paytpv::replaceIdUser($order["order_id"], $_REQUEST['IdUser']);
@@ -1215,6 +1238,12 @@ class woocommerce_paytpv extends WC_Payment_Gateway
 
 		// Get Iframe Url (my_cards)
 		if ($_REQUEST['tpvLstr'] == 'getUrlIframe') {
+			$nonce = isset($_POST['nonce']) ? sanitize_text_field(wp_unslash($_POST['nonce'])) : '';
+
+			if (! wp_verify_nonce($nonce, 'paytpv_card_action')) {
+				wp_send_json_error(array('message' => 'Nonce no válido'), 403);
+			}
+
 			$id_card = absint($_REQUEST['id']);
 			$url_paytpv = PayTPV::getMyCardsTemplateUrl($id_card);
 
@@ -1227,6 +1256,12 @@ class woocommerce_paytpv extends WC_Payment_Gateway
 
 		// Get Iframe Url (my_cards)
 		if ($_REQUEST['tpvLstr'] == 'getUrlIframeExpired') {
+			$nonce = isset($_POST['nonce']) ? sanitize_text_field(wp_unslash($_POST['nonce'])) : '';
+			
+			if (! wp_verify_nonce($nonce, 'paytpv_card_action')) {
+				wp_send_json_error(array('message' => 'Nonce no válido'), 403);
+			}
+
 			$id_card = absint($_REQUEST['id']);
 			$url_paytpv = PayTPV::getMyCardsTemplateExpiredUrl($id_card);
 
