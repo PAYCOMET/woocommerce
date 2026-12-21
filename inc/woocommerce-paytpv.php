@@ -1244,6 +1244,12 @@ class woocommerce_paytpv extends WC_Payment_Gateway
 				wp_send_json_error(array('message' => 'Nonce no válido'), 403);
 			}
 
+			if ((string) $this->payment_paycomet === '2') {
+				$res["resp"] = 1;
+				print json_encode($res);
+				exit;
+			}
+
 			$id_card = absint($_REQUEST['id']);
 			$url_paytpv = PayTPV::getMyCardsTemplateUrl($id_card);
 
@@ -1260,6 +1266,12 @@ class woocommerce_paytpv extends WC_Payment_Gateway
 			
 			if (! wp_verify_nonce($nonce, 'paytpv_card_action')) {
 				wp_send_json_error(array('message' => 'Nonce no válido'), 403);
+			}
+
+			if ((string) $this->payment_paycomet === '2') {
+				$res["resp"] = 1;
+				print json_encode($res);
+				exit;
 			}
 
 			$id_card = absint($_REQUEST['id']);
