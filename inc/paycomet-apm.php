@@ -213,6 +213,12 @@ class Paycomet_APM extends WC_Payment_Gateway
             $notifyDirectPayment
         );
 
+        if (!$executeRefundReponse || !isset($executeRefundReponse->errorCode)) {
+            $order->add_order_note('Refund pending reconciliation. PAYCOMET response was not confirmed.');
+
+            return false;
+        }
+
         $result["DS_RESPONSE"] = ($executeRefundReponse->errorCode > 0) ? 0 : 1;
         $result["DS_ERROR_ID"] = $executeRefundReponse->errorCode;
 
