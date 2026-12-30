@@ -152,8 +152,28 @@ class PayTPV
 		return $saved_card;
 	}
 
+	public static function createTokenizationNonce($user_id, $id_card)
+	{
+		$nonce = bin2hex(random_bytes(8));
+		set_transient('paycomet_' . $nonce, array(
+			'user_id' => (int) $user_id,
+			'card_id' => (int) $id_card,
+		), 30 * MINUTE_IN_SECONDS);
+		return $nonce;
+	}
+
+	public static function getTokenizationNonce($nonce)
+	{
+		return get_transient('paycomet_' . $nonce);
+	}
+
 	public static function getMyCardsTemplateUrl($id)
 	{
+		$user_id = get_current_user_id();
+		if (!self::oldSavedCard($id, $user_id)) {
+			return false;
+		}
+		$nonce = self::createTokenizationNonce($user_id, $id);
 
 		$paytpv_terminals = get_option('woocommerce_paytpv_terminals');
 		$term = $paytpv_terminals[0]["term"];
@@ -167,7 +187,7 @@ class PayTPV
 			[
 				'terminal' => (int) $term,
 				'methods' => [1],
-				'order' => $id . "_" . rand() . "_tokenization",
+				'order' => $nonce . "_tokenization",
 				'amount' => '50',
 				'currency' => 'EUR',
 				'secure' => 1,
@@ -186,6 +206,11 @@ class PayTPV
 
 	public static function getMyCardsTemplateExpiredUrl($id)
 	{
+		$user_id = get_current_user_id();
+		if (!self::oldSavedCard($id, $user_id)) {
+			return false;
+		}
+		$nonce = self::createTokenizationNonce($user_id, $id);
 
 		$paytpv_terminals = get_option('woocommerce_paytpv_terminals');
 		$term = $paytpv_terminals[0]["term"];
@@ -198,7 +223,7 @@ class PayTPV
 			'',
 			[
 				'terminal' => (int) $term,
-				'order' => $id . "_" . rand() . "_tokenization",
+				'order' => $nonce . "_tokenization",
 				'urlOk' => (string) get_permalink(get_option('woocommerce_myaccount_page_id')),
 				'urlKo' => (string) get_permalink(get_option('woocommerce_myaccount_page_id')),
 			]
@@ -212,11 +237,11 @@ class PayTPV
 		return $url_paytpv;
 	}
 
-	public static function oldSavedCard($id_card)
+	public static function oldSavedCard($id_card, $user_id)
 	{
 		global $wpdb;
 
-		$saved_card = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$wpdb->prefix}paytpv_customer WHERE id = %d", $id_card), ARRAY_A);
+		$saved_card = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$wpdb->prefix}paytpv_customer WHERE id = %d AND id_customer = %d", $id_card, $user_id), ARRAY_A);
 
 		return $saved_card;
 	}

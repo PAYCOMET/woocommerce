@@ -56,13 +56,15 @@ if (isset($_POST["paytpvToken"])) {
                 }
 
                 if ($id_card != "" && $option == "tokenization") {
-
-
-                    $url_mi_cuenta = get_permalink(get_option('woocommerce_myaccount_page_id'));
+                    if (!PayTPV::oldSavedCard($id_card, $user_id)) {
+                        $error = true;
+                    } else {
+                        $tokenizationNonce = PayTPV::createTokenizationNonce($user_id, $id_card);
+                        $url_mi_cuenta = get_permalink(get_option('woocommerce_myaccount_page_id'));
 
                     $executePurchaseResponse = $apiRest->executePurchase(
                         $term,
-                        $id_card . "_" . rand() . "_tokenization",
+                        $tokenizationNonce . "_tokenization",
                         '50',
                         'EUR',
                         1,
@@ -99,6 +101,7 @@ if (isset($_POST["paytpvToken"])) {
                         }
                     } else {
                         $error = true;
+                    }
                     }
                 }
 
